@@ -8,7 +8,8 @@ import { getSpotifyTrack } from "@/registry/default/lib/spotify-track";
 import { LineChart } from "@/registry/default/ui/line-chart";
 import { QRCode } from "@/registry/default/ui/qr-code";
 import { SpotifyCard } from "@/registry/default/ui/spotify-card";
-import { TweetCard } from "@/registry/default/ui/tweet-card";
+import { Tweet as ServerTweet } from "@/registry/default/ui/tweet";
+import { TweetCard, TweetCardUnavailable } from "@/registry/default/ui/tweet-card";
 import { installIntersectionObserver, installMatchMedia } from "@/test-utils/browser";
 
 afterEach(() => {
@@ -215,6 +216,34 @@ describe("TweetCard", () => {
     );
     expect(container.querySelector("img[src=x]")).toBeNull();
     expect(container.textContent).toContain("<img src=x onerror=alert(1)> ahoy");
+  });
+});
+
+describe("Tweet", () => {
+  const answer = (status: number, body: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(body, { status }))
+    );
+
+  it("draws the post X returns", async () => {
+    answer(200, makeTweet("Fair winds"));
+    render(await ServerTweet({ id: "1" }));
+    expect(screen.getByRole("article", { name: "Post by Anne Bonny" })).toBeTruthy();
+  });
+
+  it("links to the post when X refuses the request", async () => {
+    answer(403, { error: "Forbidden." });
+    const { container } = render(await ServerTweet({ id: "1683920951807971329" }));
+    expect(container.textContent).toBe("This post is unavailable. Look for it on X");
+    expect(screen.getByRole("link", { name: "Look for it on X" }).getAttribute("href")).toBe(
+      "https://x.com/i/status/1683920951807971329"
+    );
+  });
+
+  it("has nowhere to link without an id", () => {
+    render(<TweetCardUnavailable />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 

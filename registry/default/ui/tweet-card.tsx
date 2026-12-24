@@ -86,8 +86,15 @@ function TweetCardSkeleton({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** What shows when a tweet is deleted, private or could not be fetched. */
-function TweetCardUnavailable({ className, ...props }: ComponentProps<"div">) {
+/**
+ * What shows when a tweet is deleted, private or could not be fetched. With
+ * its id, it links to the post, which may still open on X.
+ */
+function TweetCardUnavailable({
+  tweetId,
+  className,
+  ...props
+}: ComponentProps<"div"> & { tweetId?: string }) {
   return (
     <div
       data-slot="tweet-card-unavailable"
@@ -95,6 +102,19 @@ function TweetCardUnavailable({ className, ...props }: ComponentProps<"div">) {
       {...props}
     >
       This post is unavailable.
+      {tweetId ? (
+        <>
+          {" "}
+          <a
+            href={`https://x.com/i/status/${encodeURIComponent(tweetId)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground focus-visible:ring-ring/50 rounded underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+          >
+            Look for it on X
+          </a>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -330,7 +350,7 @@ function ClientTweet({
 }: Omit<TweetCardProps, "tweet"> & { id: string; apiUrl?: string }) {
   const { data, isLoading } = useTweet(id, apiUrl);
   if (isLoading) return <TweetCardSkeleton className={props.className} />;
-  if (!data) return <TweetCardUnavailable className={props.className} />;
+  if (!data) return <TweetCardUnavailable tweetId={id} className={props.className} />;
   return <TweetCard tweet={data} {...props} />;
 }
 

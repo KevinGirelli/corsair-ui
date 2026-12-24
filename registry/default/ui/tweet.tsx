@@ -18,7 +18,8 @@ interface TweetProps extends Omit<TweetCardProps, "tweet"> {
  * the page renders and shows it with TweetCard: nothing is fetched in the
  * browser and no third-party script loads. Wrap it in `<Suspense>` with a
  * `TweetCardSkeleton` fallback to stream the rest of the page first. In
- * client components, use `ClientTweet` instead.
+ * client components, use `ClientTweet` instead. When X refuses the request or
+ * the post is gone, a short note with a link to the post takes its place.
  *
  * @example
  * <Suspense fallback={<TweetCardSkeleton />}>
@@ -27,7 +28,7 @@ interface TweetProps extends Omit<TweetCardProps, "tweet"> {
  */
 async function Tweet({ id, fetchOptions, ...props }: TweetProps) {
   const tweet = await getTweet(id, fetchOptions).catch(() => undefined);
-  if (!tweet) return <TweetCardUnavailable className={props.className} />;
+  if (!tweet) return <TweetCardUnavailable tweetId={id} className={props.className} />;
   return <TweetCard tweet={tweet} {...props} />;
 }
 
