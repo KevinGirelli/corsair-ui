@@ -124,7 +124,7 @@ interface TweetOEmbed {
   url: string;
   author_name: string;
   author_url: string;
-  /** X's embed markup. Only its words are read; it never reaches the page. */
+  /** X's embed markup. Only its words are read; it is never rendered as markup. */
   html: string;
 }
 

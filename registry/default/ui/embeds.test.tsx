@@ -286,7 +286,48 @@ describe("Tweet", () => {
 
       const [url, init] = fetcher.mock.lastCall ?? [];
       expect(new URL(String(url)).searchParams.get("url")).toBe(`https://x.com/i/status/${id}`);
-      expect(init).toBe(fetchOptions);
+      expect(init?.cache).toBe("force-cache");
+    });
+
+    it("keeps the attributes of the card and drops the options it has no use for", async () => {
+      refuse(() => Response.json(oEmbed("Ahoy")));
+      const extra = { style: { maxWidth: 320 }, "data-testid": "post", "aria-describedby": "note" };
+      render(
+        await ServerTweet({ id, showLikes: true, showCopyLink: true, timeZone: "UTC", ...extra })
+      );
+      const post = screen.getByTestId("post");
+      expect(post.getAttribute("style")).toBe("max-width: 320px;");
+      expect(post.getAttributeNames().sort()).toEqual([
+        "aria-describedby",
+        "aria-label",
+        "class",
+        "data-slot",
+        "data-testid",
+        "style",
+      ]);
+    });
+
+    it.each(["the time limit", "the caller"])("stops waiting for X at %s", async (who) => {
+      const limit = new AbortController();
+      const caller = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string | URL, init?: RequestInit) =>
+          String(url).startsWith("https://publish.x.com/")
+            ? new Promise((_, reject) => {
+                init?.signal?.addEventListener("abort", () => reject(new Error("Aborted")));
+                (who === "the caller" ? caller : limit).abort();
+              })
+            : Promise.resolve(Response.json({}, { status: 403 }))
+        )
+      );
+      const { container } = render(
+        await ServerTweet({ id, fetchOptions: { signal: caller.signal } })
+      );
+      expect(container.textContent).toBe(unavailable);
+      expect(timeout).toHaveBeenCalledWith(5000);
+      timeout.mockRestore();
     });
 
     it("never puts X's markup on the page", async () => {

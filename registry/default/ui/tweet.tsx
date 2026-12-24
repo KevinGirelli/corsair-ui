@@ -23,6 +23,9 @@ function isOEmbed(value: unknown): value is TweetOEmbed {
   );
 }
 
+/** The syndication API was already waited for, so the second answer has to be quick. */
+const OEMBED_TIMEOUT = 5000;
+
 /** X's public oEmbed endpoint: less than the syndication API gives, but open to everyone. */
 async function getOEmbed(id: string, fetchOptions?: RequestInit) {
   if (!/^\d{1,40}$/.test(id)) return undefined;
@@ -31,7 +34,12 @@ async function getOEmbed(id: string, fetchOptions?: RequestInit) {
     omit_script: "1",
     dnt: "1",
   });
-  const response = await fetch(`https://publish.x.com/oembed?${query}`, fetchOptions);
+  const timeout = AbortSignal.timeout(OEMBED_TIMEOUT);
+  const signal = fetchOptions?.signal ? AbortSignal.any([fetchOptions.signal, timeout]) : timeout;
+  const response = await fetch(`https://publish.x.com/oembed?${query}`, {
+    ...fetchOptions,
+    signal,
+  });
   if (!response.ok) return undefined;
   const answer: unknown = await response.json();
   return isOEmbed(answer) ? answer : undefined;
@@ -51,22 +59,24 @@ async function getOEmbed(id: string, fetchOptions?: RequestInit) {
  *   <Tweet id="1628832338187636740" />
  * </Suspense>
  */
-async function Tweet({ id, fetchOptions, ...props }: TweetProps) {
+async function Tweet({
+  id,
+  fetchOptions,
+  showLikes,
+  showCopyLink,
+  timeZone,
+  ...props
+}: TweetProps) {
   const tweet = await getTweet(id, fetchOptions).catch(() => undefined);
-  if (tweet) return <TweetCard tweet={tweet} {...props} />;
+  if (tweet) {
+    const full = { showLikes, showCopyLink, timeZone };
+    return <TweetCard tweet={tweet} {...full} {...props} />;
+  }
 
+  // oEmbed gives no likes and no time of day, and the plain card has no copy button.
   const post = await getOEmbed(id, fetchOptions).catch(() => undefined);
-  if (!post) return <TweetCardUnavailable tweetId={id} className={props.className} />;
-  const { showDate, locale, className } = props;
-  return (
-    <TweetCardText
-      post={post}
-      tweetId={id}
-      showDate={showDate}
-      locale={locale}
-      className={className}
-    />
-  );
+  if (post) return <TweetCardText post={post} tweetId={id} {...props} />;
+  return <TweetCardUnavailable tweetId={id} className={props.className} />;
 }
 
 export { Tweet, type TweetProps };
