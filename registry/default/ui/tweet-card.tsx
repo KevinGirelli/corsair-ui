@@ -86,8 +86,15 @@ function TweetCardSkeleton({ className, ...props }: ComponentProps<"div">) {
   );
 }
 
-/** What shows when a tweet is deleted, private or could not be fetched. */
-function TweetCardUnavailable({ className, ...props }: ComponentProps<"div">) {
+/**
+ * What shows when a tweet is deleted, private or could not be fetched. With
+ * its id, it links to the post, which may still open on X.
+ */
+function TweetCardUnavailable({
+  tweetId,
+  className,
+  ...props
+}: ComponentProps<"div"> & { tweetId?: string }) {
   return (
     <div
       data-slot="tweet-card-unavailable"
@@ -95,7 +102,144 @@ function TweetCardUnavailable({ className, ...props }: ComponentProps<"div">) {
       {...props}
     >
       This post is unavailable.
+      {tweetId ? (
+        <>
+          {" "}
+          <a
+            href={`https://x.com/i/status/${encodeURIComponent(tweetId)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground focus-visible:ring-ring/50 rounded underline underline-offset-4 outline-none focus-visible:ring-[3px]"
+          >
+            Look for it on X
+          </a>
+        </>
+      ) : null}
     </div>
+  );
+}
+
+/** What X's oEmbed endpoint says about a post: `https://publish.x.com/oembed?url=…`. */
+interface TweetOEmbed {
+  url: string;
+  author_name: string;
+  author_url: string;
+  /** X's embed markup. Only its words are read; it is never rendered as markup. */
+  html: string;
+}
+
+/** The address when it is on X, so an answer cannot send people anywhere else. */
+function onX(address: string) {
+  try {
+    const { protocol, hostname, origin, pathname } = new URL(address);
+    return protocol === "https:" && /^(www\.)?(x|twitter)\.com$/.test(hostname)
+      ? origin + pathname
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Keeps what is between the tags. Entities are read last, so an escaped tag stays as words. */
+function words(markup: string) {
+  let text = "";
+  for (const [piece] of markup.matchAll(/<[^>]*>|[^<]+/g)) {
+    if (!piece.startsWith("<")) text += piece;
+    else if (/^<br\b/.test(piece)) text += "\n";
+    // X puts its short links right against the word before them.
+    else if (piece.startsWith('<a href="https://t.co/') && /\S$/.test(text)) text += " ";
+  }
+  return decode(text);
+}
+
+/** The words of the post and its day, out of `<blockquote><p>text</p>… <a>day</a></blockquote>`. */
+function readOEmbed({ url, author_url, html }: TweetOEmbed) {
+  const link = onX(url);
+  const author = onX(author_url);
+  const markup = /<p\b[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1];
+  if (!link || !author || !markup) return null;
+
+  const day = /<a\b[^>]*>([^<]*)<\/a>\s*<\/blockquote>/.exec(html)?.[1];
+  const date = new Date(`${day} UTC`);
+  return {
+    link,
+    author,
+    handle: author.split("/").pop(),
+    text: words(markup),
+    date: Number.isNaN(date.getTime()) ? undefined : date,
+  };
+}
+
+/**
+ * The plain version of TweetCard, for when only X's oEmbed answer is at hand:
+ * the words, who wrote them, the day and a link, with no photos or counts.
+ * `Tweet` falls back to it by itself.
+ */
+function TweetCardText({
+  post,
+  tweetId,
+  showDate = true,
+  locale = "en-US",
+  className,
+  ...props
+}: Omit<ComponentProps<"article">, "children"> &
+  Pick<TweetCardProps, "showDate" | "locale"> & {
+    post: TweetOEmbed;
+    /** Lets the note link to the post when the answer cannot be read. */
+    tweetId?: string;
+  }) {
+  const tweet = readOEmbed(post);
+  if (!tweet) return <TweetCardUnavailable tweetId={tweetId} className={className} />;
+
+  return (
+    <article
+      data-slot="tweet-card-text"
+      aria-label={`Post by ${post.author_name}`}
+      className={cn(frame, className)}
+      {...props}
+    >
+      <header className="flex items-start justify-between gap-3">
+        <a
+          href={tweet.author}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="focus-visible:ring-ring/50 grid min-w-0 rounded-md outline-none focus-visible:ring-[3px]"
+        >
+          <span className="truncate text-sm font-semibold">{post.author_name}</span>
+          <span className="text-muted-foreground truncate text-sm">@{tweet.handle}</span>
+        </a>
+        <ViewOnX href={tweet.link} />
+      </header>
+      <p dir="auto" className="mt-3 text-[15px] leading-6 break-words whitespace-pre-wrap">
+        {tweet.text}
+      </p>
+      {showDate && tweet.date ? (
+        <time
+          dateTime={tweet.date.toISOString().slice(0, 10)}
+          className="text-muted-foreground mt-3 block text-sm"
+        >
+          {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
+            tweet.date
+          )}
+        </time>
+      ) : null}
+    </article>
+  );
+}
+
+function ViewOnX({ href }: { href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="View on X"
+      className="text-foreground focus-visible:ring-ring/50 shrink-0 rounded-md outline-none hover:opacity-70 focus-visible:ring-[3px]"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-current">
+        <path d={X_LOGO} />
+      </svg>
+    </a>
   );
 }
 
@@ -166,7 +310,7 @@ function TweetCard({
   ...props
 }: TweetCardProps) {
   const tweet = enrich(raw);
-  if (!tweet) return <TweetCardUnavailable className={className} />;
+  if (!tweet) return <TweetCardUnavailable tweetId={raw.id_str} className={className} />;
 
   const date = new Date(tweet.created_at);
   const photos = tweet.mediaDetails?.filter((media) => media.type === "photo") ?? [];
@@ -211,17 +355,7 @@ function TweetCard({
             </span>
           </span>
         </a>
-        <a
-          href={tweet.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="View on X"
-          className="text-foreground focus-visible:ring-ring/50 shrink-0 rounded-md outline-none hover:opacity-70 focus-visible:ring-[3px]"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-current">
-            <path d={X_LOGO} />
-          </svg>
-        </a>
+        <ViewOnX href={tweet.url} />
       </header>
 
       <p className="mt-3 text-[15px] leading-6 break-words whitespace-pre-wrap">
@@ -330,8 +464,16 @@ function ClientTweet({
 }: Omit<TweetCardProps, "tweet"> & { id: string; apiUrl?: string }) {
   const { data, isLoading } = useTweet(id, apiUrl);
   if (isLoading) return <TweetCardSkeleton className={props.className} />;
-  if (!data) return <TweetCardUnavailable className={props.className} />;
+  if (!data) return <TweetCardUnavailable tweetId={id} className={props.className} />;
   return <TweetCard tweet={data} {...props} />;
 }
 
-export { ClientTweet, TweetCard, TweetCardSkeleton, TweetCardUnavailable, type TweetCardProps };
+export {
+  ClientTweet,
+  TweetCard,
+  TweetCardSkeleton,
+  TweetCardText,
+  TweetCardUnavailable,
+  type TweetCardProps,
+  type TweetOEmbed,
+};

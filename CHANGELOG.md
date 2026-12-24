@@ -31,6 +31,7 @@ Corsair goes to phones: a React Native registry with the components an app needs
 ### Changed
 
 - `rating`: a pen hovering over the stars previews them, like a mouse. The star is exported as `RatingStar` for the variations to reuse.
+- `tweet-card`: when X refuses the request (it now answers 403 to `getTweet`), `Tweet` asks X's public oEmbed endpoint and shows the words, the author, the day and a link, without photos or counts. X's markup is never rendered and its script never loads: only the text is read. The second request gives up after 5 seconds. When that fails too, or the post is gone, the note that takes its place links to the post. `TweetCardText` draws the plain card from an oEmbed answer, and `TweetCardUnavailable` takes `tweetId`. `ClientTweet` still asks react-tweet's own API and draws the full card when that answers; it never asks oEmbed, so when that request fails it shows the note.
 
 ## 0.17.0
 

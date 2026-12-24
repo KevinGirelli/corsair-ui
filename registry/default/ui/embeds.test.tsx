@@ -8,7 +8,8 @@ import { getSpotifyTrack } from "@/registry/default/lib/spotify-track";
 import { LineChart } from "@/registry/default/ui/line-chart";
 import { QRCode } from "@/registry/default/ui/qr-code";
 import { SpotifyCard } from "@/registry/default/ui/spotify-card";
-import { TweetCard } from "@/registry/default/ui/tweet-card";
+import { Tweet as ServerTweet } from "@/registry/default/ui/tweet";
+import { ClientTweet, TweetCard, TweetCardUnavailable } from "@/registry/default/ui/tweet-card";
 import { installIntersectionObserver, installMatchMedia } from "@/test-utils/browser";
 
 afterEach(() => {
@@ -215,6 +216,201 @@ describe("TweetCard", () => {
     );
     expect(container.querySelector("img[src=x]")).toBeNull();
     expect(container.textContent).toContain("<img src=x onerror=alert(1)> ahoy");
+  });
+});
+
+describe("Tweet", () => {
+  const answer = (status: number, body: unknown) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(body, { status }))
+    );
+
+  it("draws the post X returns", async () => {
+    answer(200, makeTweet("Fair winds"));
+    render(await ServerTweet({ id: "1" }));
+    expect(screen.getByRole("article", { name: "Post by Anne Bonny" })).toBeTruthy();
+  });
+
+  it("links to the post when X refuses the request", async () => {
+    answer(403, { error: "Forbidden." });
+    const { container } = render(await ServerTweet({ id: "1683920951807971329" }));
+    expect(container.textContent).toBe("This post is unavailable. Look for it on X");
+    expect(screen.getByRole("link", { name: "Look for it on X" }).getAttribute("href")).toBe(
+      "https://x.com/i/status/1683920951807971329"
+    );
+  });
+
+  describe("when only oEmbed answers", () => {
+    const id = "1683920951807971329";
+    const oEmbed = (text: string, extra: Record<string, unknown> = {}) => ({
+      url: `https://x.com/vercel/status/${id}`,
+      author_name: "Vercel",
+      author_url: "https://x.com/vercel",
+      html: `<blockquote class="twitter-tweet"><p lang="en" dir="ltr">${text}</p>&mdash; Vercel (@vercel) <a href="https://x.com/vercel/status/${id}?ref_src=twsrc">July 25, 2023</a></blockquote>\n`,
+      ...extra,
+    });
+    const refuse = (reply: () => Response) => {
+      const fetcher = vi.fn(async (url: string | URL, _init?: RequestInit) =>
+        String(url).startsWith("https://publish.x.com/oembed?")
+          ? reply()
+          : Response.json({ error: "Forbidden." }, { status: 403 })
+      );
+      vi.stubGlobal("fetch", fetcher);
+      return fetcher;
+    };
+    const unavailable = "This post is unavailable. Look for it on X";
+
+    it("shows the words, the author, the day and the link", async () => {
+      const fetcher = refuse(() =>
+        Response.json(
+          oEmbed(
+            'Introducing `react-tweet`:<br><br>◆ No &lt;iframe&gt;<a href="https://t.co/CMH9">https://t.co/CMH9</a>'
+          )
+        )
+      );
+      const fetchOptions: RequestInit = { cache: "force-cache" };
+      render(await ServerTweet({ id, fetchOptions }));
+
+      const post = screen.getByRole("article", { name: "Post by Vercel" });
+      expect(post.querySelector("p")?.textContent).toBe(
+        "Introducing `react-tweet`:\n\n◆ No <iframe> https://t.co/CMH9"
+      );
+      expect(post.textContent).toContain("@vercel");
+      const time = post.querySelector("time");
+      expect(time?.textContent).toBe("Jul 25, 2023");
+      expect(time?.getAttribute("datetime")).toBe("2023-07-25");
+      expect(screen.getByRole("link", { name: "View on X" }).getAttribute("href")).toBe(
+        `https://x.com/vercel/status/${id}`
+      );
+
+      const [url, init] = fetcher.mock.lastCall ?? [];
+      expect(new URL(String(url)).searchParams.get("url")).toBe(`https://x.com/i/status/${id}`);
+      expect(init?.cache).toBe("force-cache");
+    });
+
+    it("keeps the attributes of the card and drops the options it has no use for", async () => {
+      refuse(() => Response.json(oEmbed("Ahoy")));
+      const extra = { style: { maxWidth: 320 }, "data-testid": "post", "aria-describedby": "note" };
+      render(
+        await ServerTweet({ id, showLikes: true, showCopyLink: true, timeZone: "UTC", ...extra })
+      );
+      const post = screen.getByTestId("post");
+      expect(post.getAttribute("style")).toBe("max-width: 320px;");
+      expect(post.getAttributeNames().sort()).toEqual([
+        "aria-describedby",
+        "aria-label",
+        "class",
+        "data-slot",
+        "data-testid",
+        "style",
+      ]);
+    });
+
+    it.each(["the time limit", "the caller"])("stops waiting for X at %s", async (who) => {
+      const limit = new AbortController();
+      const caller = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((url: string | URL, init?: RequestInit) =>
+          String(url).startsWith("https://publish.x.com/")
+            ? new Promise((_, reject) => {
+                init?.signal?.addEventListener("abort", () => reject(new Error("Aborted")));
+                (who === "the caller" ? caller : limit).abort();
+              })
+            : Promise.resolve(Response.json({}, { status: 403 }))
+        )
+      );
+      const { container } = render(
+        await ServerTweet({ id, fetchOptions: { signal: caller.signal } })
+      );
+      expect(container.textContent).toBe(unavailable);
+      expect(timeout).toHaveBeenCalledWith(5000);
+      timeout.mockRestore();
+    });
+
+    it("never puts X's markup on the page", async () => {
+      refuse(() =>
+        Response.json(
+          oEmbed(
+            '<img src=x onerror="alert(1)">&lt;img src=x onerror=alert(2)&gt; ahoy<script>1</script><scr<script>ipt>',
+            { author_name: "<b>Anne</b>" }
+          )
+        )
+      );
+      const { container } = render(await ServerTweet({ id }));
+      expect(container.querySelector("img, script, b, blockquote")).toBeNull();
+      expect(container.querySelector("p")?.textContent).toBe(
+        "<img src=x onerror=alert(2)> ahoy1ipt>"
+      );
+      expect(container.textContent).toContain("<b>Anne</b>");
+    });
+
+    it.each(["https://evil.example/post", "javascript:alert(1)", "https://x.com.evil.example/a"])(
+      "does not link to %s",
+      async (url) => {
+        refuse(() => Response.json(oEmbed("Ahoy", { url })));
+        const { container } = render(await ServerTweet({ id }));
+        expect(container.textContent).toBe(unavailable);
+      }
+    );
+
+    it.each<[string, () => Response]>([
+      ["a missing post", () => new Response("<!DOCTYPE html>", { status: 404 })],
+      ["a page instead of JSON", () => new Response("<!DOCTYPE html>")],
+      ["fields of another type", () => Response.json(oEmbed("Ahoy", { html: null }))],
+      ["markup without the post", () => Response.json(oEmbed("Ahoy", { html: "<a>Posts</a>" }))],
+      ["null", () => Response.json(null)],
+    ])("links to the post after %s", async (_, reply) => {
+      refuse(reply);
+      const { container } = render(await ServerTweet({ id }));
+      expect(container.textContent).toBe(unavailable);
+      expect(screen.getByRole("link").getAttribute("href")).toBe(`https://x.com/i/status/${id}`);
+    });
+
+    it("leaves the day out when it cannot be read or is not wanted", async () => {
+      refuse(() => Response.json(oEmbed("Ahoy")));
+      const { container, unmount } = render(await ServerTweet({ id, showDate: false }));
+      expect(container.querySelector("time")).toBeNull();
+      unmount();
+
+      const post = oEmbed("Ahoy");
+      refuse(() => Response.json({ ...post, html: post.html.replace("July 25, 2023", "soon") }));
+      const { container: undated } = render(await ServerTweet({ id }));
+      expect(undated.querySelector("p")?.textContent).toBe("Ahoy");
+      expect(undated.querySelector("time")).toBeNull();
+    });
+
+    it("does not ask about something that is not an id", async () => {
+      const fetcher = refuse(() => Response.json(oEmbed("Ahoy")));
+      render(await ServerTweet({ id: "20&url=x" }));
+      expect(fetcher).not.toHaveBeenCalled();
+    });
+  });
+
+  it("links to a post that arrives without what the card needs", async () => {
+    answer(200, { id_str: "123", text: "Ahoy" });
+    render(await ServerTweet({ id: "123" }));
+    expect(screen.getByRole("link", { name: "Look for it on X" }).getAttribute("href")).toBe(
+      "https://x.com/i/status/123"
+    );
+  });
+
+  it("links to the post from the browser too, without asking X", async () => {
+    answer(403, { error: "Forbidden." });
+    render(<ClientTweet id="456" />);
+    expect(screen.getByRole("status", { name: "Loading post" })).toBeTruthy();
+    const link = await screen.findByRole("link", { name: "Look for it on X" });
+    expect(link.getAttribute("href")).toBe("https://x.com/i/status/456");
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual([
+      "https://react-tweet.vercel.app/api/tweet/456",
+    ]);
+  });
+
+  it("has nowhere to link without an id", () => {
+    render(<TweetCardUnavailable />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
 
