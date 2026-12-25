@@ -53,7 +53,7 @@ import { storyAlt, type StoryThemeName } from "@/registry/native/ui/story";
 import { StoryFrame } from "@/registry/native/ui/story-frame";
 import { Switch } from "@/registry/native/ui/switch";
 import { CountUp } from "@/registry/native/ui/count-up";
-import { Dock, DockItem, DockMark } from "@/registry/native/ui/dock";
+import { Dock, DockItem, DockMark, useDockTone } from "@/registry/native/ui/dock";
 import { Sticker } from "@/registry/native/ui/sticker";
 import { Text } from "@/registry/native/ui/text";
 import { toast } from "@/registry/native/ui/toast";
@@ -64,10 +64,12 @@ import {
   CheckIcon,
   ClockIcon,
   ErrorIcon,
+  HomeIcon,
   InfoIcon,
   MinusIcon,
   PlusIcon,
   SearchIcon,
+  UserIcon,
 } from "./icons";
 
 /** A labelled group of examples. */
@@ -916,15 +918,25 @@ function StoryPartsDemo() {
   );
 }
 
+/** An icon in the dock's colour: it follows the selected destination. */
+function DockIcon({ icon: Icon }: { icon: typeof HomeIcon }) {
+  const { colors } = useTheme();
+  return <Icon color={useDockTone() ?? colors.mutedForeground} size={22} />;
+}
+
 function DockDemo() {
   const [value, setValue] = useState("home");
   return (
     <Dock value={value} onValueChange={setValue}>
-      <DockItem value="home" label="Home" />
+      <DockItem value="home" label="Home">
+        <DockIcon icon={HomeIcon} />
+      </DockItem>
       <DockMark value="play" label="Play">
         <Text>★</Text>
       </DockMark>
-      <DockItem value="you" label="You" />
+      <DockItem value="you" label="You">
+        <DockIcon icon={UserIcon} />
+      </DockItem>
     </Dock>
   );
 }

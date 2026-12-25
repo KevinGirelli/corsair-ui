@@ -49,6 +49,23 @@ function CheckIcon(props: IconProps) {
   );
 }
 
+function HomeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Path d="M4 10.5 12 4l8 6.5V20H4zM10 20v-6h4v6" />
+    </Icon>
+  );
+}
+
+function UserIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <Circle cx={12} cy={8} r={4} />
+      <Path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+    </Icon>
+  );
+}
+
 function ClockIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -117,9 +134,11 @@ export {
   ChevronRightIcon,
   ClockIcon,
   ErrorIcon,
+  HomeIcon,
   InfoIcon,
   MinusIcon,
   PlusIcon,
   SearchIcon,
+  UserIcon,
   type IconProps,
 };

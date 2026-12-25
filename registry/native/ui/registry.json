@@ -328,7 +328,7 @@
       "name": "dock",
       "type": "registry:ui",
       "title": "Dock",
-      "description": "A bottom bar of destinations with one raised centre mark. The selected label uses the theme ring. Destinations only, never actions.",
+      "description": "A bottom bar of destinations with one raised centre mark. The theme ring tints the selected one. Destinations only, never actions.",
       "dependencies": ["react-native-safe-area-context"],
       "registryDependencies": ["@corsair-native/theme", "@corsair-native/text"],
       "docs": "Install the native module for your Expo SDK first: npx expo install react-native-safe-area-context",
