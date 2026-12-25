@@ -74,6 +74,17 @@ it("opens one item from the address, as the docs site embeds it", async () => {
   expect(container.textContent).not.toContain("All items");
 });
 
+it("puts the dock's tabs in a tab list and tells which one is selected", async () => {
+  await launch("http://localhost/?item=dock");
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  expect(tabs).toHaveLength(3);
+  for (const tab of tabs) expect(tab.parentElement?.getAttribute("role")).toBe("tablist");
+  const selected = () => tabs.map((tab) => tab.getAttribute("aria-selected"));
+  expect(selected()).toEqual(["true", "false", "false"]);
+  await act(async () => (tabs[2] as HTMLElement).click());
+  expect(selected()).toEqual(["false", "false", "true"]);
+});
+
 it("shows toasts in a live region", async () => {
   await launch("http://localhost/?item=toast");
   await press("Show a toast");

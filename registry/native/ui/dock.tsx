@@ -74,16 +74,16 @@ function Dock({ value, onValueChange, children }: DockProps) {
           },
         ]}
       />
-      <View style={[styles.row, { paddingBottom: insets.bottom }]}>
+      <View role="tablist" style={[styles.row, { paddingBottom: insets.bottom }]}>
         {items.map((item) => {
           const selected = item.props.value === value;
           const mark = item.type === DockMark;
           return (
             <Pressable
               key={item.props.value}
-              accessibilityRole="tab"
-              accessibilityLabel={item.props.label}
-              accessibilityState={{ selected }}
+              role="tab"
+              aria-label={item.props.label}
+              aria-selected={selected}
               onPress={() => onValueChange(item.props.value)}
               style={mark ? styles.markTab : styles.tab}
             >
