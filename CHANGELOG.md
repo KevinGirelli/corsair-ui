@@ -34,6 +34,14 @@ Corsair goes to phones: a React Native registry with the components an app needs
 - `tweet-card`: when X refuses the request (it now answers 403 to `getTweet`), `Tweet` asks X's public oEmbed endpoint and shows the words, the author, the day and a link, without photos or counts. X's markup is never rendered and its script never loads: only the text is read. The second request gives up after 5 seconds. When that fails too, or the post is gone, the note that takes its place links to the post. `TweetCardText` draws the plain card from an oEmbed answer, and `TweetCardUnavailable` takes `tweetId`. `ClientTweet` still asks react-tweet's own API and draws the full card when that answers; it never asks oEmbed, so when that request fails it shows the note.
 - `dock` (React Native): on the web the bar is a tab list and the selected tab says so, as browsers and screen readers expect. Phones are unchanged.
 
+### Fixed
+
+- `context-menu`, `dropdown-menu`: a submenu with no room on either side, as on a phone, opens over its parent instead of off the screen.
+- `date-picker`: a calendar taller than the room there is, such as two months stacked on a phone, scrolls instead of being cut.
+- `dash-button`: the dashed outline follows the pill. It was an ellipse on any button wider than it is tall.
+- `input`, `textarea`, `select`, `combobox`, `date-picker`: the value keeps the text colour inside an invalid `Field`, where it took the error colour and lost contrast.
+- `tweet-card`: links in the text are underlined, so colour is not the only sign of them.
+
 ## 0.17.0
 
 The finishing touches of a product page: a band that sweeps the page from one side to the other, a stamp that slams down, a button that sinks like a key and a QR code that draws itself. Everything new is opt in; nothing from earlier releases changes.

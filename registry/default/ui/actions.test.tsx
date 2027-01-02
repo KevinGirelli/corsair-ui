@@ -63,6 +63,9 @@ describe("DashButton", () => {
     const outline = button.querySelector("[data-slot=dash-button-outline]");
     expect(outline?.getAttribute("aria-hidden")).toBe("true");
     expect(outline?.querySelector("rect")?.getAttribute("stroke-dasharray")).toBe("5 3");
+    // Half the height, never half the width: that would draw an ellipse.
+    expect(outline?.querySelector("rect")?.getAttribute("rx")).toBe("18");
+    expect(outline?.querySelector("rect")?.getAttribute("class")).toContain("[rx:50cqh]");
     rerender(
       <DashButton asChild>
         <a href="/docs">Read the docs</a>

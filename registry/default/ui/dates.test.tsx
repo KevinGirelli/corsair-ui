@@ -139,6 +139,10 @@ describe("DateRangePicker", () => {
     const trigger = screen.getByRole("button", { name: "Dates" });
 
     await userEvent.click(trigger);
+    // Stacked months are taller than a phone: the calendar scrolls in the room there is.
+    const panel = document.querySelector("[data-slot=popover-content]")!;
+    expect(panel.className).toContain("max-h-[var(--radix-popover-content-available-height)]");
+    expect(panel.className).toContain("overflow-y-auto");
     await userEvent.click(day("2026-05-04"));
     // Still open after the first pick, which DayPicker records as a one-day range.
     expect(screen.getByRole("grid")).toBeTruthy();

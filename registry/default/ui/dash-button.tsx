@@ -12,12 +12,16 @@ interface DashButtonProps extends ComponentProps<"button"> {
   dashColor?: string;
 }
 
+/** Half the height of each size, for browsers without container units. */
+const RADIUS = { sm: 16, default: 18, lg: 20 };
+
 /**
  * A pill button that trades its fill for a dashed outline on hover and
  * keyboard focus, with the dashes marching around it. The outline is one
- * SVG rectangle whose corners SVG rounds to the pill for any width, so
- * nothing is measured. The dashes hold still with `prefers-reduced-motion`
- * and stay paused while the button is at rest.
+ * SVG rectangle whose corners are half the height of its box, a container
+ * unit, so it is a pill at any size and nothing is measured. The dashes hold
+ * still with `prefers-reduced-motion` and stay paused while the button is at
+ * rest.
  *
  * @example
  * <DashButton>Plot a course</DashButton>
@@ -44,23 +48,24 @@ function DashButton({
       style={{ ...(dashColor ? ({ "--dash-color": dashColor } as CSSProperties) : null), ...style }}
       {...props}
     >
-      <svg
+      <span
         aria-hidden="true"
         data-slot="dash-button-outline"
-        className="pointer-events-none absolute inset-0 -z-10 size-full overflow-visible text-[color:var(--dash-color,var(--muted-foreground))] opacity-0 transition-opacity duration-200 group-hover/dash:opacity-100 group-focus-visible/dash:opacity-100 motion-reduce:transition-none"
+        className="[container-type:size] pointer-events-none absolute inset-0 -z-10 text-[color:var(--dash-color,var(--muted-foreground))] opacity-0 transition-opacity duration-200 group-hover/dash:opacity-100 group-focus-visible/dash:opacity-100 motion-reduce:transition-none"
       >
-        {/* SVG clamps rx to half the height, so a large one always draws a pill. */}
-        <rect
-          width="100%"
-          height="100%"
-          rx="9999"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1"
-          strokeDasharray="5 3"
-          className="motion-safe:animate-dash-march [animation-play-state:paused] group-hover/dash:[animation-play-state:running] group-focus-visible/dash:[animation-play-state:running]"
-        />
-      </svg>
+        <svg className="absolute inset-0 size-full overflow-visible">
+          <rect
+            width="100%"
+            height="100%"
+            rx={RADIUS[size]}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeDasharray="5 3"
+            className="motion-safe:animate-dash-march [animation-play-state:paused] [rx:50cqh] group-hover/dash:[animation-play-state:running] group-focus-visible/dash:[animation-play-state:running]"
+          />
+        </svg>
+      </span>
       <Slottable>{children}</Slottable>
     </Comp>
   );

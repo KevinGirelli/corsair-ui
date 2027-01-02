@@ -368,7 +368,7 @@ function TweetCard({
               href={entity.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sky-600 hover:underline dark:text-sky-400"
+              className="text-sky-600 underline underline-offset-2 dark:text-sky-400"
             >
               {decode(entity.text)}
             </a>

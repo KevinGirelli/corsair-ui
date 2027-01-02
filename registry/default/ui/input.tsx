@@ -12,7 +12,7 @@ function Input({ className, type, ...props }: ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "border-input bg-field h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base md:text-sm",
+        "border-input bg-field text-foreground h-9 w-full min-w-0 rounded-md border px-3 py-1 text-base md:text-sm",
         "transition-[color,border-color,box-shadow] outline-none motion-reduce:transition-none",
         "selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground",
         "file:text-foreground file:inline-flex file:h-7 file:border-0 file:bg-transparent file:text-sm file:font-medium",

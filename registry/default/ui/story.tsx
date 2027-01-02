@@ -902,7 +902,7 @@ function StoryCta({ variant = "solid", arrow = true, style, children }: StoryCta
       }}
     >
       <div style={{ display: "flex", ...nowrap }}>{children}</div>
-      {arrow ? <Arrow color={solid ? "currentColor" : "currentColor"} /> : null}
+      {arrow ? <Arrow color="currentColor" /> : null}
     </div>
   );
 }

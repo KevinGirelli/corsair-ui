@@ -33,7 +33,7 @@
 
 ## Quick start
 
-In a React or Next.js project with a `components.json` (run `pnpm dlx shadcn@latest init` first if it has none):
+In a React or Next.js project with a `components.json` (run `pnpm dlx shadcn@latest init --base radix` first if it has none: the overlays are built on Radix, and for any other base the CLI rewrites `asChild`):
 
 ```bash
 # once per project: colours, radius and base styles
@@ -104,7 +104,7 @@ Only the components, hooks and utilities, plus the tooling that keeps them hones
 
 ## Using an item
 
-In a project that already has a `components.json` (run `shadcn init` first if it does not; it also sets up the animation utilities overlays use):
+In a project that already has a `components.json` (run `shadcn init --base radix` first if it does not; it also sets up the animation utilities overlays use):
 
 ```bash
 # once per project: colours, radius and base styles
