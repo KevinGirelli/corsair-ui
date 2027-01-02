@@ -57,10 +57,14 @@ function useOpen(open: boolean | undefined, onOpenChange?: (open: boolean) => vo
 }
 
 const triggerClassName = cn(
-  "w-full justify-between font-normal sm:w-[16rem]",
+  "text-foreground w-full justify-between font-normal sm:w-[16rem]",
   "data-[empty=true]:text-muted-foreground",
   "[&>[data-slot=date-picker-icon]]:text-muted-foreground"
 );
+
+// Months stack on a phone, taller than the room under the trigger: then the calendar scrolls.
+const contentBaseClassName =
+  "max-h-[var(--radix-popover-content-available-height)] w-auto overflow-x-hidden overflow-y-auto p-0";
 
 interface DatePickerProps extends PickerTriggerProps {
   value?: Date | null;
@@ -116,7 +120,7 @@ function DatePicker(props: DatePickerProps) {
           <CalendarIcon aria-hidden="true" data-slot="date-picker-icon" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn("w-auto overflow-hidden p-0", contentClassName)} align="start">
+      <PopoverContent className={cn(contentBaseClassName, contentClassName)} align="start">
         <Calendar
           {...calendarProps}
           mode="single"
@@ -200,7 +204,7 @@ function DateRangePicker(props: DateRangePickerProps) {
           <CalendarIcon aria-hidden="true" data-slot="date-picker-icon" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn("w-auto overflow-hidden p-0", contentClassName)} align="start">
+      <PopoverContent className={cn(contentBaseClassName, contentClassName)} align="start">
         <Calendar
           {...calendarProps}
           mode="range"

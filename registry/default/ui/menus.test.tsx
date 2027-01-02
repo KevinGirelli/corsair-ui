@@ -336,7 +336,11 @@ describe("ContextMenu", () => {
     act(() => arrange.focus());
     await user.keyboard("{ArrowRight}");
     const front = await screen.findByRole("menuitem", { name: "Bring to front" });
-    expect(front.closest("[data-slot=context-menu-sub-content]")).not.toBeNull();
+    const sub = front.closest("[data-slot=context-menu-sub-content]")!;
+    expect(sub).not.toBeNull();
+    // Without room on either side it goes over its parent, not off the screen.
+    expect(sub.className).toContain("data-[side=left]:left-[max(0px,");
+    expect(sub.className).toContain("data-[side=right]:left-[min(0px,");
     expect(arrange.getAttribute("aria-expanded")).toBe("true");
 
     await user.keyboard("{ArrowLeft}");

@@ -93,7 +93,7 @@ function Combobox(props: ComboboxProps) {
           data-empty={!selected || undefined}
           disabled={disabled}
           className={cn(
-            "border-input bg-field flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap sm:w-[16rem]",
+            "border-input bg-field text-foreground flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap sm:w-[16rem]",
             "transition-[color,border-color,box-shadow] outline-none motion-reduce:transition-none",
             "data-[empty=true]:text-muted-foreground",
             "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",

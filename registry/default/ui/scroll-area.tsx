@@ -7,12 +7,10 @@ import { cn } from "@/registry/default/lib/utils";
  * platform ones, while keeping native scrolling: wheel, touch, and the arrow
  * and Page keys once focus is inside. The scrollbars show on hover by
  * default; `type` switches to "always", "scroll" (while scrolling) or
- * "auto" (when the content overflows). The viewport shows a focus ring when
- * it takes keyboard focus: current Chrome and Firefox put an overflowing
- * scroll container in the Tab order on their own, Safari does not, so keep
- * something focusable inside (links, buttons) when keyboard users must reach
- * all of the content, and wrap it in a labelled `<section>` when it needs a
- * name. Scrolling itself has no animation.
+ * "auto" (when the content overflows). The viewport is in the Tab order in
+ * every browser, with a focus ring, so the keyboard reaches all of the
+ * content; wrap the area in a labelled `<section>` when it needs a name.
+ * Scrolling itself has no animation.
  *
  * @example
  * <ScrollArea className="h-72 w-48 rounded-md border">

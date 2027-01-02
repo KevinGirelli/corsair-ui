@@ -20,17 +20,6 @@ interface SpotifyCardProps extends Omit<ComponentProps<"article">, "children"> {
   volume?: number;
 }
 
-/**
- * A compact card for a Spotify track: cover art over a glow of its own
- * colours, title and artist, and a link to open it in Spotify. When the
- * track has a preview clip, the cover plays it: a record slides out and
- * turns while it plays, and only one card plays at a time. The data comes
- * in as props, so fetch it on the server with `getSpotifyTrack`.
- *
- * @example
- * const track = await getSpotifyTrack("https://open.spotify.com/track/…");
- * return <SpotifyCard track={track} />;
- */
 /** Plays or pauses a preview, making sure it is the only one playing. */
 function playOrPause(player: HTMLAudioElement, volume: number, onRefused: () => void) {
   player.volume = Math.min(Math.max(volume, 0), 1);
@@ -43,6 +32,17 @@ function playOrPause(player: HTMLAudioElement, volume: number, onRefused: () => 
   void player.play().catch(onRefused);
 }
 
+/**
+ * A compact card for a Spotify track: cover art over a glow of its own
+ * colours, title and artist, and a link to open it in Spotify. When the
+ * track has a preview clip, the cover plays it: a record slides out and
+ * turns while it plays, and only one card plays at a time. The data comes
+ * in as props, so fetch it on the server with `getSpotifyTrack`.
+ *
+ * @example
+ * const track = await getSpotifyTrack("https://open.spotify.com/track/…");
+ * return <SpotifyCard track={track} />;
+ */
 function SpotifyCard({ track, volume = 0.4, className, ...props }: SpotifyCardProps) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const stop = useRef<() => void>(() => {});

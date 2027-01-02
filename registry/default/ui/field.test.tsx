@@ -10,6 +10,7 @@ import {
   FieldSet,
 } from "@/registry/default/ui/field";
 import { Input } from "@/registry/default/ui/input";
+import { Textarea } from "@/registry/default/ui/textarea";
 
 describe("FieldError", () => {
   it("renders nothing without a message", () => {
@@ -58,6 +59,18 @@ describe("Field", () => {
     const input = screen.getByLabelText("Email");
     expect(input.getAttribute("aria-describedby")).toBe("email-help");
     expect(screen.getByRole("group")).toHaveProperty("dataset.orientation", "horizontal");
+  });
+
+  it("keeps what is typed in the text colour while the field is invalid", () => {
+    render(
+      <Field data-invalid="true">
+        <Input aria-label="Email" aria-invalid="true" />
+        <Textarea aria-label="Message" aria-invalid="true" />
+      </Field>
+    );
+    for (const name of ["Email", "Message"]) {
+      expect(screen.getByRole("textbox", { name }).className).toContain("text-foreground");
+    }
   });
 
   it("names a fieldset with its legend", () => {
